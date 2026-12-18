@@ -38,6 +38,8 @@ autres.]{.rouge}
 ## Installation de INLA
 
 
+{Cette partie est  inutile sur les clusters 1 et 2, INLA est déjà installé.}[.alert] Elle aparaiît à titre d'information en cas d'utilisation sur une autre machine.
+
 ```{r}
 #| eval: false
 # Base de R INLA
@@ -117,6 +119,7 @@ awards |> ggplot() + aes(x= math, y = num_awards) + geom_point()
 
 $$Y_i\overset{ind}{\sim}\mathcal{P}(\exp(\mu+\alpha\cdot x_i))\,.$$
 
+
 3.  Ajustement du modèle
 
 ```{r}
@@ -127,11 +130,9 @@ $$Y_i\overset{ind}{\sim}\mathcal{P}(\exp(\mu+\alpha\cdot x_i))\,.$$
 m.pois.lin1 <- inla(num_awards ~ math,
   data = awards, family = "poisson")
 summary(m.pois.lin1)
-#Vous pouvez éventuellement comparer à ce que donneraitjags
 ```
 
-4.  Quelle est la distribution a posteriori pour l'effet des
-    mathématiques
+4.  Quelle est la distribution a posteriori pour l'effet des mathématiques.
 
 ```{r}
 #| echo: true
@@ -142,8 +143,25 @@ m.pois.lin1$marginals.fixed$math |>
   stat_function(fun = dnorm, args = list(mean = mean(m.pois.lin1$summary.fixed[2,1]), sd = m.pois.lin1$summary.fixed[2,2]), col = "red")
 ```
 
+4bis. On veut évaluer l'effet du prior, on utilise la commande suivante. Expliquer ce qu'elle fait et discuter les résultats obtenus. Quels sont les prioris par défaut utilisés en 4 ?
+
+```{r}
+#| echo: true
+#| label: awards_prior_spec
+m.pois.lin1 <- inla(num_awards ~ math,
+  data = awards, family = "poisson",
+  control.fixed = list(
+              mean = 0, prec = 10,
+              mean.intercept = 0, prec.intercept = 1)
+)
+summary(m.pois.lin1)
+
+```
+
+
+
 5.  Comparer avec les résultats obtenus en utilisant un modèle linéaire
-    généralisé estimé par max de vraisemblance
+    généralisé estimé par max de vraisemblance. Vous pouvez aussi comparer à un modèle ajusté avec NIMBLE.
 
 ```{r glm1}
 fit2.glm <- glm(num_awards ~ math, family="poisson", data = awards)
@@ -171,7 +189,7 @@ summary(m.pois.lin_surd)
 
 7.  Discuter les distributions a posteriori des effets fixes
 
-8.  on peut regarder la loi a posteriori de la précision sur les effets
+8.  On peut regarder la loi a posteriori de la précision sur les effets
     alétaoires
 
 ```{r}
@@ -181,7 +199,7 @@ m.pois.lin_surd$marginals.hyperpar$`Precision for ID` |>  ggplot() + aes(x=x, y 
 
 9.  Si une variable aléatoire V est strictement positive et admet une
     densité $f$, quelle est la densité de 1/V ? En déduire la loi a
-    posteriore de la variance de l'effet aléatoire.
+    posteriori de la variance de l'effet aléatoire.
 
 ```{r}
 m.pois.lin_surd$marginals.hyperpar$`Precision for ID` |>  as.data.frame() |>  
@@ -199,7 +217,7 @@ m.pois.lin_surd$marginals.random$ID$index.1
 m.pois.lin_surd$marginals.random$ID$index.1 |>  ggplot() + aes(x=x, y = y) + geom_line()
 ```
 
-11. On peut comparer un modèle à effets aléatoires généralisés en
+11. On peut comparer à un modèle à effets aléatoires généralisés en
     fréquentiste. Que constatez vous ?
 
 ```{r}
@@ -220,7 +238,7 @@ summary(fit4.glmm)
 
 ```{r effet-aleatoire-2}
 m.pois.lin_surd2 <- inla(num_awards ~ math + 
-                           f(ID, model = "iid",
+                           f(id, model = "iid",
                              hyper = list(prec = list(prior = "loggamma", param = c(3, 1)))),
                          data = awards, family = "poisson")
 
@@ -234,7 +252,7 @@ summary(m.pois.lin_surd2)
 #| echo: true
 #| eval: false
 m.pois.lin_surd2 <- inla(num_awards ~ math + 
-                           f(ID, model = "iid",
+                           f(id, model = "iid",
                              hyper = list(prec = list(prior = "loggamma", param = c(3, 1)))),
                          control.compute = list(dic = TRUE, waic = TRUE),
                          data = awards, family = "poisson")
@@ -286,5 +304,17 @@ awards |> mutate(pred_nonlin = m.pois.nonlin$summary.fitted.values[,1],
   ggplot() + geom_line(aes(x=math, y = pred, col = method)) +
   geom_point(aes(x=math, y = num_awards)) + ggtitle("Fit with linear and non linear effect (RW1)")
 ```
+
+## Etude de la qualité de l'air à New York
+
+Vous pouvez maintenant essayer d'analyser les factures explicatifs de la pollution à l'ozone à New York, les données sont disponibles dans le packages INLA
+
+```{r}
+#| echo: true
+#| eval: true
+data(airquality)
+summary(airquality)
+```
+
 
 ## References
